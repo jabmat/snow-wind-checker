@@ -1,0 +1,87 @@
+name: snow-wind-checker
+description: >
+  Aplikacja Next.js (React + TS + Tailwind) do określania stref obciążenia
+  śniegiem i wiatrem na podstawie adresu. Frontend w app/, logika w lib/,
+  dane w data/, API w app/api/.
+
+stack:
+  frontend:
+    - nextjs
+    - react
+    - typescript
+    - tailwindcss
+  backend:
+    - nextjs-api-routes
+  services:
+    - nominatim-api
+
+structure:
+  app:
+    description: Główna część aplikacji Next.js.
+    files:
+      - app/page.tsx
+      - app/layout.tsx
+      - app/globals.css
+      - app/api/check/route.ts
+
+  lib:
+    description: Logika domenowa.
+    files:
+      - lib/geocode.ts
+      - lib/loadGeoJSON.ts
+      - lib/findZone.ts
+      - lib/types.ts
+
+  data:
+    description: Dane statyczne.
+    files:
+      - data/snow_zones.geojson
+      - data/wind_zones.geojson
+      - data/cache.json
+
+tasks:
+  geocode:
+    file: lib/geocode.ts
+    description: Geokodowanie z użyciem Nominatim + cache.
+    inputs:
+      - address:string
+    outputs:
+      - lat:number
+      - lon:number
+
+  load_geojson:
+    file: lib/loadGeoJSON.ts
+    description: Ładowanie pliku GeoJSON z katalogu data/.
+    inputs:
+      - filename:string
+    outputs:
+      - geojson:object
+
+  find_zone:
+    file: lib/findZone.ts
+    description: Wyszukiwanie strefy na podstawie punktu i GeoJSON.
+    inputs:
+      - point:object
+      - geojson:object
+    outputs:
+      - zone:string
+
+actions:
+  check_zones:
+    description: Geokodowanie + określenie strefy śniegu i wiatru.
+    tasks:
+      - geocode
+      - load_geojson
+      - find_zone
+    inputs:
+      - address:string
+    outputs:
+      - snow_zone:string
+      - wind_zone:string
+
+endpoints:
+  - path: /api/check
+    method: POST
+    file: app/api/check/route.ts
+    action: check_zones
+    description: Zwraca strefę śniegu i wiatru dla podanego adresu.
