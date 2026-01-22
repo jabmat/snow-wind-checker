@@ -1,20 +1,15 @@
-import fs from 'fs';
-import path from 'path';
 import { Coordinates } from './types';
 
-const CACHE_PATH = path.join(process.cwd(), 'data', 'cache.json');
+const cache: Record<string, Coordinates> = {};
 
 export async function geocode(address: string): Promise<Coordinates> {
-	const cacheRaw = fs.readFileSync(CACHE_PATH, 'utf-8');
-	const cache = cacheRaw
-		? (JSON.parse(cacheRaw) as Record<string, Coordinates>)
-		: {};
-
 	if (cache[address]) {
 		return cache[address];
 	}
 
-	const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(address)}`;
+	const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
+		address,
+	)}`;
 
 	const res = await fetch(url, {
 		headers: {
@@ -32,7 +27,6 @@ export async function geocode(address: string): Promise<Coordinates> {
 	};
 
 	cache[address] = coords;
-	fs.writeFileSync(CACHE_PATH, JSON.stringify(cache, null, 2));
 
 	return coords;
 }
