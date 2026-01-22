@@ -38,7 +38,7 @@ export default function Home() {
 
 	return (
 		<div className="min-h-screen flex flex-col">
-			<main className="flex-grow flex flex-col items-center justify-center">
+			<main className="flex-grow flex items-center justify-center">
 				<div className="w-full max-w-xl bg-white dark:bg-slate-900 shadow-md rounded-lg p-6 space-y-4">
 					<h1 className="text-2xl font-semibold text-slate-800 dark:text-slate-200">
 						Snow & Wind Checker
