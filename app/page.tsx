@@ -1,17 +1,24 @@
 'use client';
 
 import { useState, KeyboardEvent } from 'react';
+import dynamic from 'next/dynamic';
 
-// import Image from 'next/image';
+const Map = dynamic(() => import('./components/Map'), {
+	ssr: false,
+});
 
 export default function Home() {
 	const [address, setAddress] = useState('');
 	const [result, setResult] = useState<any>(null);
 	const [loading, setLoading] = useState(false);
+	const [coords, setCoords] = useState<{ lat: number; lon: number } | null>(
+		null,
+	);
 
 	const handleCheck = async () => {
 		setLoading(true);
-		setResult(null);
+		// Nie resetujemy już stanu, aby uniknąć "mrugania" interfejsu.
+		// Stare dane pozostaną widoczne do momentu załadowania nowych.
 
 		try {
 			const res = await fetch('/api/check', {
@@ -21,10 +28,20 @@ export default function Home() {
 			});
 
 			const data = await res.json();
-			setResult(data);
+
+			if (data.error) {
+				setResult(data);
+				setCoords(null); // Ukryj mapę, jeśli wystąpi błąd
+			} else {
+				setResult(data);
+				if (data.lat && data.lon) {
+					setCoords({ lat: data.lat, lon: data.lon });
+				}
+			}
 		} catch (error) {
 			console.error('Błąd podczas sprawdzania stref:', error);
 			setResult({ error: 'Wystąpił błąd podczas komunikacji z serwerem.' });
+			setCoords(null); // Ukryj mapę, jeśli wystąpi błąd
 		} finally {
 			setLoading(false);
 		}
@@ -41,7 +58,7 @@ export default function Home() {
 			<main className="flex-grow flex items-center justify-center">
 				<div className="w-full max-w-xl bg-white dark:bg-slate-900 shadow-md rounded-lg p-6 space-y-4">
 					<h1 className="text-2xl font-semibold text-slate-800 dark:text-slate-200">
-						Snow & Wind Checker
+						Sprawdź strefy obciążeń
 					</h1>
 					<p className="text-sm text-slate-500 dark:text-slate-400">
 						Wpisz adres, aby sprawdzić strefę obciążenia śniegiem i wiatrem.
@@ -78,6 +95,12 @@ export default function Home() {
 						</div>
 					)}
 
+					{coords && (
+						<div className="mt-4">
+							<Map lat={coords.lat} lon={coords.lon} address={result.address} />
+						</div>
+					)}
+
 					{result?.error && (
 						<div className="mt-4 text-sm text-red-600 dark:text-red-400">
 							{result.error}
@@ -85,10 +108,26 @@ export default function Home() {
 					)}
 				</div>
 			</main>
-			<footer className="w-full text-center p-4 text-xs text-slate-500 dark:text-slate-400">
+			<footer className="w-full text-center p-4 text-xs text-slate-500 dark:text-slate-400 space-y-2 bg-slate-50 dark:bg-slate-900/50">
+				<p className="max-w-xl mx-auto">
+					<strong>Droga Inżynierko, Drogi Inżynierze!</strong> Pamiętaj, że
+					prezentowane mapy powstały w bólach i znoju, a ich dokładność jest...
+					cóż, umowna. Bazują one luźno na normach PN-EN 1991-1-3 (śnieg) oraz
+					PN-EN 1991-1-4 (wiatr), ale nie powinny stanowić podstawy do
+					projektowania czegokolwiek bardziej skomplikowanego niż domek dla
+					chomika. Korzystając z tego narzędzia, robisz to na własną
+					odpowiedzialność. Miłego klikania!
+				</p>
 				<p>
-					© {new Date().getFullYear()} M. Jabłoński. Wszystkie prawa
-					zastrzeżone.
+					© {new Date().getFullYear()}{' '}
+					<a
+						href="https://github.com/jabmat" // <-- Wstaw tutaj swój URL
+						target="_blank"
+						rel="noopener noreferrer"
+						className="underline hover:text-slate-700 dark:hover:text-slate-200">
+						M. Jabłoński
+					</a>
+					. Wszystkie prawa zastrzeżone.
 				</p>
 			</footer>
 		</div>
